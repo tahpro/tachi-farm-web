@@ -88,16 +88,8 @@ footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
 </head>
 <body>
 <div id="setup" class="setup" style="display:none">
-  <h1>Cài đặt kết nối TACHI FARM</h1>
-  <p class="muted">Trang web chưa nối được với Supabase. Bao dán 2 thông tin dưới đây 1 lần, trang sẽ nhớ trên máy này.</p>
-  <div class="note">Chỉ dán khóa anon (publishable) vào đây. Không bao giờ dán khóa service_role (khóa bí mật) vào trang web, vào chat hay lên GitHub.</div>
-  <label>Project URL</label>
-  <input id="cfgUrl" value="https://vciobavhtakuytzmtmwi.supabase.co">
-  <label>Khóa anon (publishable)</label>
-  <input id="cfgKey" type="password" placeholder="Dán khóa anon vào đây" autocomplete="off">
-  <div style="margin-top:14px"><button class="btn" onclick="saveCfg()">Lưu và vào trang</button></div>
-  <p class="muted" style="margin-top:10px">Lấy khóa ở Supabase Dashboard, dự án tachi-farm, mục Settings, rồi API, ô anon public.</p>
-  <div id="setupErr" class="err"></div>
+  <h1>TACHI FARM</h1>
+  <p class="muted">Trang web đang được cập nhật, vui lòng quay lại sau.</p>
 </div>
 
 <div id="app" style="display:none">
@@ -155,7 +147,6 @@ footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
 
   <section id="page-shop" class="page">
     <h1 class="sec">Sản phẩm</h1>
-    <p class="sub">Bán hàng nằm ở khu riêng này. Giá trong trang là giá tham khảo, Bao chốt lại trong admin trước khi mở bán.</p>
     <div class="row">
       <input id="search" placeholder="Tìm sản phẩm" oninput="renderShop()" style="flex:2;min-width:180px">
       <select id="sortSel" onchange="renderShop()" style="flex:1;min-width:150px">
@@ -168,7 +159,7 @@ footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
     <div class="chips" id="catChips"></div>
     <div id="shopList"></div>
     <div class="note">Phí giao hàng 30.000đ, miễn phí từ 500.000đ. Đặt hàng không cần tài khoản.</div>
-    <p class="muted">Hotline: <span id="hotline">-</span> - <a href="admin.html">Trang quản trị</a></p>
+    <p class="muted" id="hotlineLine" style="display:none">Hotline: <span id="hotline"></span></p>
   </section>
 </div>
 
@@ -178,7 +169,7 @@ footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
   <button data-page="tech" onclick="go('tech')">Kỹ thuật</button>
   <button data-page="shop" onclick="go('shop')">Sản phẩm</button>
 </nav>
-<footer>© TACHI FARM - Chia sẻ kinh nghiệm làm vườn trước, bán hàng sau.<br><button class="btn ghost small" onclick="resetCfg()">Xóa cấu hình Supabase trên máy này</button></footer>
+<footer>© TACHI FARM</footer>
 </div>
 
 <div class="overlay" id="overlay" onclick="closeAll()"></div>
@@ -201,7 +192,7 @@ footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
 <script>
 var CFG_KEY = "tachi_supabase_cfg";
 var EMBEDDED_URL = "https://vciobavhtakuytzmtmwi.supabase.co";
-var EMBEDDED_ANON_KEY = "sb_publishable_WVrLB-OpwLc-NJ9rs9Zyiw_M_AF1WGd";
+var EMBEDDED_ANON_KEY = "__SUPABASE_ANON_KEY__";
 // Khoa anon la khoa cong khai, Supabase thiet ke de nam trong code web.
 // Chi khoa anon moi duoc nhung o day, khong bao gio nhung khoa service_role.
 var VOTER_KEY = "tachi_voter_key";
@@ -216,15 +207,6 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function showErr(m){ var e=document.getElementById("err"); e.style.display="block"; e.textContent=m; }
 function showOk(m){ var e=document.getElementById("ok"); e.style.display="block"; e.textContent=m; setTimeout(function(){e.style.display="none";},6000); }
 function getCfg(){ try{ var c = JSON.parse(localStorage.getItem(CFG_KEY)||"null"); if(c && c.url && c.key) return c; }catch(e){} if(EMBEDDED_ANON_KEY && EMBEDDED_ANON_KEY.indexOf("__") !== 0) return {url: EMBEDDED_URL, key: EMBEDDED_ANON_KEY}; return null; }
-function saveCfg(){
-  var url = document.getElementById("cfgUrl").value.trim();
-  var key = document.getElementById("cfgKey").value.trim();
-  var box = document.getElementById("setupErr");
-  if(!url || !key){ box.style.display="block"; box.textContent="Bao nhập đủ Project URL và khóa anon nhé."; return; }
-  if(key.indexOf("service_role") >= 0){ box.style.display="block"; box.textContent="Đây có vẻ là khóa service_role. Chỉ dùng khóa anon thôi nhé."; return; }
-  localStorage.setItem(CFG_KEY, JSON.stringify({url:url, key:key}));
-  location.reload();
-}
 function voterKey(){
   var v = localStorage.getItem(VOTER_KEY);
   if(!v){ v = "guest-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(VOTER_KEY, v); }
@@ -260,11 +242,11 @@ async function loadAll(){
     products = r[0].data || []; articles = r[1].data || []; collections = r[2].data || [];
     videos = r[3].data || []; posts = r[4].data || [];
     var settings = {}; (r[5].data||[]).forEach(function(s){ settings[s.key]=s.value; });
-    if(settings.hotline && settings.hotline.number) document.getElementById("hotline").textContent = settings.hotline.number;
+    if(settings.hotline && settings.hotline.number && settings.hotline.number !== "0900 000 000"){ document.getElementById("hotline").textContent = settings.hotline.number; document.getElementById("hotlineLine").style.display = "block"; }
     var sel = document.getElementById("collectionSel");
     collections.forEach(function(c){ var o=document.createElement("option"); o.value=c.id; o.textContent=c.title; sel.appendChild(o); });
     buildHero(); renderHomeArticles(); renderTopics(); renderCats(); renderShop(); renderFeed(); renderVideos();
-  }catch(e){ showErr("Không tải được dữ liệu từ Supabase: " + (e.message||e) + ". Bao kiểm tra lại khóa anon trong Cài đặt kết nối nhé."); }
+  }catch(e){ showErr("Không tải được dữ liệu, vui lòng thử lại sau."); }
 }
 function buildHero(){
   var feats = products.filter(function(p){ return p.is_featured; }).slice(0,4);
@@ -380,7 +362,7 @@ async function checkout(){
   var phone = document.getElementById("coPhone").value.trim();
   var addr = document.getElementById("coAddress").value.trim();
   var note = document.getElementById("coNote").value.trim();
-  if(!name || !phone || !addr){ errBox.style.display="block"; errBox.textContent="Bao nhập đủ họ tên, số điện thoại và địa chỉ nhé."; return; }
+  if(!name || !phone || !addr){ errBox.style.display="block"; errBox.textContent="Bạn nhập đủ họ tên, số điện thoại và địa chỉ nhé."; return; }
   if(!/^0\d{8,9}$/.test(phone.replace(/[\s.]/g,""))){ errBox.style.display="block"; errBox.textContent="Số điện thoại chưa đúng. Số Việt Nam bắt đầu bằng 0 và có 10 số."; return; }
   if(!cart.length){ errBox.style.display="block"; errBox.textContent="Giỏ hàng đang trống."; return; }
   try{
@@ -389,7 +371,7 @@ async function checkout(){
     if(r.error) throw r.error;
     var code = r.data;
     cart = []; saveCart(); openCart();
-    okBox.style.display="block"; okBox.textContent="Đặt hàng thành công. Mã đơn của Bao là " + code + ". Vườn sẽ liên hệ xác nhận qua số " + phone + ".";
+    okBox.style.display="block"; okBox.textContent="Đặt hàng thành công. Mã đơn của bạn là " + code + ". Vườn sẽ liên hệ xác nhận qua số " + phone + ".";
   }catch(e){ errBox.style.display="block"; errBox.textContent="Đặt hàng chưa được: " + (e.message||e); }
 }
 function renderVideos(){
@@ -401,7 +383,7 @@ function renderVideos(){
       if(v.video_url.indexOf("youtube")>=0 || v.video_url.indexOf("youtu.be")>=0) media = '<a class="btn small" href="' + esc(v.video_url) + '" target="_blank" rel="noopener">Xem video</a>';
       else if(v.video_url.indexOf("tiktok")>=0) media = '<a class="btn small" href="' + esc(v.video_url) + '" target="_blank" rel="noopener">Xem trên TikTok</a>';
       else media = '<video controls src="' + esc(v.video_url) + '" style="width:100%"></video>';
-    } else media = '<p class="muted">Video này chưa có link, Bao dán link vào admin nhé.</p>';
+    } else media = '<p class="muted">Video đang được cập nhật.</p>';
     return '<div class="videocard"><div class="thumb">' + (v.cover_image_url ? '<img src="' + esc(v.cover_image_url) + '" style="width:100%;height:100%;object-fit:cover">' : "▶") + '</div><div class="body"><b>' + esc(v.title) + '</b><p class="muted">' + esc(v.description||"") + ' - ' + esc(v.author_name||"") + (v.garden ? " - " + esc(v.garden) : "") + ' - ' + (v.duration_seconds||0) + ' giây</p>' + media + '</div></div>';
   }).join("") + '</div>';
 }
@@ -429,7 +411,7 @@ async function toggleLike(id){
 async function addComment(postId){
   var inp = document.getElementById("cm-" + postId); if(!inp) return;
   var name = (document.getElementById("postName").value||"").trim() || "Khách";
-  var text = inp.value.trim(); if(!text){ showErr("Bao viết nội dung bình luận nhé."); return; }
+  var text = inp.value.trim(); if(!text){ showErr("Bạn viết nội dung bình luận nhé."); return; }
   try{
     var r = await sb.from("feed_comments").insert({post_id:postId, author_name:name, content:text});
     if(r.error) throw r.error;
@@ -439,7 +421,7 @@ async function addComment(postId){
 async function createPost(){
   var name = document.getElementById("postName").value.trim();
   var text = document.getElementById("postContent").value.trim();
-  if(!name || !text){ showErr("Bao nhập tên và nội dung bài đăng nhé."); return; }
+  if(!name || !text){ showErr("Bạn nhập tên và nội dung bài đăng nhé."); return; }
   try{
     var r = await sb.from("feed_posts").insert({author_name:name, content:text, topic:"Chia sẻ kinh nghiệm"});
     if(r.error) throw r.error;
@@ -448,7 +430,6 @@ async function createPost(){
     posts = rr.data||[]; renderFeed(); showOk("Đã đăng bài lên Bảng tin.");
   }catch(e){ showErr("Đăng bài chưa được: " + (e.message||e)); }
 }
-function resetCfg(){ if(confirm("Xóa cấu hình Supabase trên máy này?")){ localStorage.removeItem(CFG_KEY); location.reload(); } }
 cfg = getCfg();
 if(!cfg){ document.getElementById("setup").style.display="block"; }
 else{
