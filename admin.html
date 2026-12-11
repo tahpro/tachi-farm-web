@@ -183,7 +183,7 @@ th{background:var(--light)}
 <script>
 var CFG_KEY = "tachi_supabase_cfg";
 var EMBEDDED_URL = "https://vciobavhtakuytzmtmwi.supabase.co";
-var EMBEDDED_ANON_KEY = "__SUPABASE_ANON_KEY__";
+var EMBEDDED_ANON_KEY = "sb_publishable_WVrLB-OpwLc-NJ9rs9Zyiw_M_AF1WGd";
 // Khoa anon la khoa cong khai, Supabase thiet ke de nam trong code web.
 // Chi khoa anon moi duoc nhung o day, khong bao gio nhung khoa service_role.
 var cfg = null, sb = null, myRole = null, myId = null;
@@ -193,7 +193,7 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function fmt(n){ return Number(n||0).toLocaleString("vi-VN") + "đ"; }
 function showErr(m){ var e=document.getElementById("err"); e.style.display="block"; e.textContent=m; }
 function showOk(m){ var e=document.getElementById("ok"); e.style.display="block"; e.textContent=m; setTimeout(function(){e.style.display="none";},6000); }
-function getCfg(){ try{ var c = JSON.parse(localStorage.getItem(CFG_KEY)||"null"); if(c && c.url && c.key) return c; }catch(e){} if(EMBEDDED_ANON_KEY && EMBEDDED_ANON_KEY.indexOf("__SUPABASE_ANON_KEY__") < 0) return {url: EMBEDDED_URL, key: EMBEDDED_ANON_KEY}; return null; }
+function getCfg(){ try{ var c = JSON.parse(localStorage.getItem(CFG_KEY)||"null"); if(c && c.url && c.key) return c; }catch(e){} if(EMBEDDED_ANON_KEY && EMBEDDED_ANON_KEY.indexOf("sb_publishable_WVrLB-OpwLc-NJ9rs9Zyiw_M_AF1WGd") < 0) return {url: EMBEDDED_URL, key: EMBEDDED_ANON_KEY}; return null; }
 function saveCfg(){
   var url = document.getElementById("cfgUrl").value.trim();
   var key = document.getElementById("cfgKey").value.trim();
