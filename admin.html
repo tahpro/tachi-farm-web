@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TACHI FARM - Trang quản trị</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#2e7d32;--light:#e8f5e9;--bg:#f7f9f4;--text:#22301f;--muted:#6b7a68;--line:#dfe8dc;--red:#c62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+button{cursor:pointer;font-family:inherit}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:#fff}
+label{font-weight:600;font-size:14px;display:block;margin:10px 0 4px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700}
+.btn.ghost{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.danger{background:var(--red)}
+.btn.small{padding:6px 10px;font-size:14px}
+.err{background:#fdecea;color:var(--red);border:1px solid #f5c6cb;padding:10px 12px;border-radius:8px;margin:12px 0;display:none;white-space:pre-wrap}
+.ok{background:var(--light);color:var(--green);border:1px solid #a5d6a7;padding:10px 12px;border-radius:8px;margin:12px 0;display:none;white-space:pre-wrap}
+.setup{max-width:560px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+.note{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
+.login{max-width:420px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+.login h1{color:var(--green);margin-bottom:6px}
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.topbar{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:900;color:var(--green)}
+.role{font-size:13px;background:var(--light);color:var(--green);border-radius:12px;padding:3px 10px;font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tabs button{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:20px;padding:8px 14px;font-weight:600}
+.tabs button.on{background:var(--green);color:#fff}
+.tab{display:none}.tab.on{display:block}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;font-size:14px;vertical-align:top}
+th{background:var(--light)}
+.editor{border:1px solid var(--line);border-radius:8px;background:#fff}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--line)}
+.toolbar button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font-weight:700}
+.editable{min-height:260px;padding:14px;outline:none}
+.editable img,.editable video,.editable iframe{max-width:100%}
+.formcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:160px}
+.muted{color:var(--muted);font-size:14px}
+@media(max-width:768px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="setup" class="setup" style="display:none">
+  <h1>Cài đặt kết nối TACHI FARM</h1>
+  <p class="muted">Trang quản trị chưa nối được với Supabase. Bao dán 2 thông tin dưới đây 1 lần, trang sẽ nhớ trên máy này.</p>
+  <div class="note">Chỉ dán khóa anon (publishable) vào đây. Không bao giờ dán khóa service_role (khóa bí mật) vào trang web, vào chat hay lên GitHub.</div>
+  <label>Project URL</label>
+  <input id="cfgUrl" value="https://vciobavhtakuytzmtmwi.supabase.co">
+  <label>Khóa anon (publishable)</label>
+  <input id="cfgKey" type="password" placeholder="Dán khóa anon vào đây" autocomplete="off">
+  <div style="margin-top:14px"><button class="btn" onclick="saveCfg()">Lưu và vào trang</button></div>
+  <div id="setupErr" class="err"></div>
+</div>
+
+<div id="loginBox" class="login" style="display:none">
+  <h1>TACHI FARM</h1>
+  <p class="muted">Đăng nhập trang quản trị bằng email và mật khẩu Supabase.</p>
+  <label>Email</label><input id="loginEmail" type="email" placeholder="cgia2194@gmail.com" value="cgia2194@gmail.com">
+  <label>Mật khẩu</label><input id="loginPass" type="password" placeholder="Mật khẩu của bạn">
+  <div style="margin-top:14px"><button class="btn" onclick="doLogin()" style="width:100%">Đăng nhập</button></div>
+  <p class="muted" style="margin-top:10px"><a href="index.html">Về trang khách</a></p>
+  <div id="loginErr" class="err"></div>
+</div>
+
+<div id="app" style="display:none">
+<header><div class="topbar">
+  <div class="logo">TACHI FARM - Quản trị</div>
+  <span class="role" id="roleLabel"></span>
+  <span class="muted" id="userLabel"></span>
+  <span style="margin-left:auto"></span>
+  <a href="index.html">Trang khách</a>
+  <button class="btn ghost small" onclick="doLogout()">Đăng xuất</button>
+</div></header>
+<div class="wrap">
+  <div id="err" class="err"></div>
+  <div id="ok" class="ok"></div>
+  <div class="tabs" id="tabs"></div>
+
+  <div id="tab-products" class="tab on">
+    <div class="formcard">
+      <h2>Sản phẩm</h2>
+      <p class="muted">Bấm 1 dòng để sửa. Giá mẫu cần sửa lại trước khi mở bán.</p>
+      <div id="productList"></div>
+      <h3 style="margin-top:16px">Thêm / sửa sản phẩm</h3>
+      <input type="hidden" id="pId">
+      <div class="row"><div><label>Tên</label><input id="pName"></div><div><label>Slug (chữ thường, không dấu, gạch ngang)</label><input id="pSlug"></div></div>
+      <div class="row"><div><label>Nhóm</label><select id="pCat"><option>Nông sản tươi</option><option>Đặc sản khô</option><option>Cây giống</option><option>Phân bón và vật tư</option></select></div><div><label>Đơn vị</label><input id="pUnit" value="kg"></div><div><label>Giá (đ)</label><input id="pPrice" type="number" min="0"></div><div><label>Giá cũ (đ, để trống nếu không có)</label><input id="pOld" type="number" min="0"></div></div>
+      <div class="row"><div><label>Nhãn</label><input id="pBadge"></div><div><label>Mảnh vườn</label><input id="pGarden"></div><div><label>Đã bán</label><input id="pSold" type="number" min="0" value="0"></div><div><label>Tình trạng kho</label><input id="pStock" value="Còn hàng"></div></div>
+      <label>Ảnh (dán link ảnh)</label><input id="pImg" placeholder="https://...">
+      <label>Mô tả ngắn</label><input id="pShort">
+      <label>Mô tả đầy đủ</label><textarea id="pDesc" rows="3"></textarea>
+      <div class="row"><div><label><input type="checkbox" id="pActive" checked style="width:auto"> Đang bán</label></div><div><label><input type="checkbox" id="pFeat" style="width:auto"> Nổi bật trên hero</label></div><div><label>Thứ tự</label><input id="pOrder" type="number" value="0"></div></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveProduct()">Lưu sản phẩm</button><button class="btn ghost" onclick="clearProduct()">Sản phẩm mới</button><button class="btn danger" id="delProductBtn" onclick="deleteProduct()">Xóa sản phẩm</button></div>
+    </div>
+  </div>
+
+  <div id="tab-articles" class="tab">
+    <div class="formcard">
+      <h2>Bài viết kỹ thuật</h2>
+      <div id="articleList"></div>
+      <h3 style="margin-top:16px">Soạn bài viết</h3>
+      <input type="hidden" id="aId">
+      <label>Tiêu đề</label><input id="aTitle">
+      <div class="row"><div><label>Slug</label><input id="aSlug"></div><div><label>Chủ đề</label><select id="aTopic"><option>Vải thiều</option><option>Sầu riêng</option><option>Cà phê</option><option>Hồ tiêu</option><option>Hoa màu &amp; rau củ</option><option>Phân bón &amp; đất</option><option>Chăm sóc &amp; phòng bệnh</option></select></div><div><label>Mảnh vườn</label><input id="aGarden"></div></div>
+      <label>Ảnh bìa (dán link ảnh)</label><input id="aCover" placeholder="https://...">
+      <label>Tags (cách nhau bằng dấu phẩy)</label><input id="aTags" placeholder="vải u hồng, ép hoa">
+      <label>Tóm tắt</label><textarea id="aExcerpt" rows="2"></textarea>
+      <label>Nội dung (soạn giống Word)</label>
+      <div class="editor">
+        <div class="toolbar">
+          <button type="button" onclick="fmtCmd('bold')"><b>B</b></button>
+          <button type="button" onclick="fmtCmd('italic')"><i>I</i></button>
+          <button type="button" onclick="fmtCmd('formatBlock','h2')">Tiêu đề lớn</button>
+          <button type="button" onclick="fmtCmd('formatBlock','h3')">Tiêu đề nhỏ</button>
+          <button type="button" onclick="fmtCmd('insertUnorderedList')">Danh sách</button>
+          <button type="button" onclick="insertImage()">Chèn ảnh</button>
+          <button type="button" onclick="insertVideo()">Chèn video</button>
+          <button type="button" onclick="fmtCmd('createLink')">Chèn link</button>
+        </div>
+        <div class="editable" id="aContent" contenteditable="true"></div>
+      </div>
+      <div class="row"><div><label><input type="checkbox" id="aPub" checked style="width:auto"> Đã xuất bản</label></div><div><label><input type="checkbox" id="aFeat" style="width:auto"> Nổi bật trên hero</label></div><div><label>Thứ tự</label><input id="aOrder" type="number" value="0"></div></div>
+      <label>Danh sách tùy chỉnh chứa bài này</label><div id="aCollections"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveArticle()">Lưu bài viết</button><button class="btn ghost" onclick="clearArticle()">Bài mới</button><button class="btn danger" id="delArticleBtn" onclick="deleteArticle()">Xóa bài viết</button></div>
+    </div>
+    <div class="formcard">
+      <h2>Danh sách tùy chỉnh</h2>
+      <div id="collectionList"></div>
+      <label>Tên danh sách mới</label><input id="newColTitle" placeholder="Ví dụ: Ép hoa vải u hồng">
+      <label>Slug</label><input id="newColSlug" placeholder="ep-hoa-vai-u-hong">
+      <div style="margin-top:10px"><button class="btn" onclick="createCollection()">Tạo danh sách</button></div>
+    </div>
+  </div>
+
+  <div id="tab-feed" class="tab">
+    <div class="formcard"><h2>Bảng tin</h2><p class="muted">Ẩn bài vi phạm, xóa bài chỉ Chủ hộ và Admin.</p><div id="feedAdminList"></div></div>
+  </div>
+
+  <div id="tab-videos" class="tab">
+    <div class="formcard">
+      <h2>Video</h2>
+      <div id="videoList"></div>
+      <h3 style="margin-top:16px">Thêm / sửa video</h3>
+      <input type="hidden" id="vId">
+      <div class="row"><div><label>Tiêu đề</label><input id="vTitle"></div><div><label>Slug</label><input id="vSlug"></div></div>
+      <label>Link video (TikTok, YouTube hoặc file video trực tiếp)</label><input id="vUrl" placeholder="https://...">
+      <label>Ảnh bìa (dán link ảnh)</label><input id="vCover" placeholder="https://...">
+      <div class="row"><div><label>Tác giả</label><input id="vAuthor"></div><div><label>Mảnh vườn</label><input id="vGarden"></div><div><label>Thời lượng (giây)</label><input id="vDur" type="number" min="0" value="0"></div></div>
+      <label>Mô tả</label><textarea id="vDesc" rows="2"></textarea>
+      <div class="row"><div><label><input type="checkbox" id="vPin" style="width:auto"> Ghim lên đầu Bảng tin</label></div><div><label><input type="checkbox" id="vActive" checked style="width:auto"> Đang hiển thị</label></div><div><label>Thứ tự</label><input id="vOrder" type="number" value="0"></div></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveVideo()">Lưu video</button><button class="btn ghost" onclick="clearVideo()">Video mới</button><button class="btn danger" id="delVideoBtn" onclick="deleteVideo()">Xóa video</button></div>
+    </div>
+  </div>
+
+  <div id="tab-orders" class="tab">
+    <div class="formcard">
+      <h2>Đơn hàng</h2>
+      <div class="row"><div><label>Lọc trạng thái</label><select id="orderStatusFilter" onchange="loadOrders()"><option value="">Tất cả</option><option>Chờ xác nhận</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đã giao</option><option>Đã huỷ</option></select></div><div><label><input type="checkbox" id="orderDeleted" onchange="loadOrders()" style="width:auto"> Chỉ xem mục Đã xóa</label></div></div>
+      <div id="orderList" style="margin-top:12px"></div>
+      <div id="orderDetail"></div>
+    </div>
+  </div>
+
+  <div id="tab-accounts" class="tab">
+    <div class="formcard">
+      <h2>Tài khoản quản trị</h2>
+      <p class="muted">Thêm admin mới chỉ làm trong Supabase Dashboard, không tạo trong trang này. Đổi mật khẩu của chính mình ở dưới.</p>
+      <div id="adminList"></div>
+      <h3 style="margin-top:16px">Đổi mật khẩu của tôi</h3>
+      <label>Mật khẩu mới</label><input id="newPass" type="password" placeholder="Ít nhất 6 ký tự">
+      <div style="margin-top:10px"><button class="btn" onclick="changePassword()">Đổi mật khẩu</button></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+var CFG_KEY = "tachi_supabase_cfg";
+var cfg = null, sb = null, myRole = null, myId = null;
+var products = [], articles = [], collections = [], orders = [];
+var ROLE_NAME = {chu_ho:"Chủ hộ", admin:"Admin", kiem_duyet:"Kiểm duyệt viên"};
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmt(n){ return Number(n||0).toLocaleString("vi-VN") + "đ"; }
+function showErr(m){ var e=document.getElementById("err"); e.style.display="block"; e.textContent=m; }
+function showOk(m){ var e=document.getElementById("ok"); e.style.display="block"; e.textContent=m; setTimeout(function(){e.style.display="none";},6000); }
+function getCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY)||"null"); }catch(e){ return null; } }
+function saveCfg(){
+  var url = document.getElementById("cfgUrl").value.trim();
+  var key = document.getElementById("cfgKey").value.trim();
+  var box = document.getElementById("setupErr");
+  if(!url || !key){ box.style.display="block"; box.textContent="Bao nhập đủ Project URL và khóa anon nhé."; return; }
+  if(key.indexOf("service_role") >= 0){ box.style.display="block"; box.textContent="Đây có vẻ là khóa service_role. Chỉ dùng khóa anon thôi nhé."; return; }
+  localStorage.setItem(CFG_KEY, JSON.stringify({url:url, key:key}));
+  location.reload();
+}
+function isFull(){ return myRole==="chu_ho" || myRole==="admin"; }
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(function(t){ t.classList.remove("on"); });
+  var el = document.getElementById("tab-" + name); if(el) el.classList.add("on");
+  document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-tab")===name); });
+}
+function buildTabs(){
+  var all = [["products","Sản phẩm"],["articles","Bài viết"],["feed","Bảng tin"],["videos","Video"],["orders","Đơn hàng"],["accounts","Tài khoản quản trị"]];
+  var show = all.filter(function(t){ if(myRole==="kiem_duyet" && (t[0]==="orders" || t[0]==="accounts")) return false; return true; });
+  document.getElementById("tabs").innerHTML = show.map(function(t){ return '<button data-tab="' + t[0] + '" class="' + (t[0]==="products"?"on":"") + '" onclick="switchTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("");
+}
+async function doLogin(){
+  var box = document.getElementById("loginErr"); box.style.display="none";
+  var email = document.getElementById("loginEmail").value.trim();
+  var pass = document.getElementById("loginPass").value;
+  if(!email || !pass){ box.style.display="block"; box.textContent="Bao nhập đủ email và mật khẩu nhé."; return; }
+  var r = await sb.auth.signInWithPassword({email:email, password:pass});
+  if(r.error){ box.style.display="block"; box.textContent="Đăng nhập chưa được: " + r.error.message; return; }
+  await afterLogin();
+}
+async function afterLogin(){
+  var u = await sb.auth.getUser();
+  if(!u.data.user){ document.getElementById("loginBox").style.display="block"; return; }
+  myId = u.data.user.id;
+  var r = await sb.rpc("admin_my_role");
+  if(r.error || !r.data){
+    document.getElementById("loginErr").style.display="block";
+    document.getElementById("loginErr").textContent="Tài khoản này không có quyền quản trị trang web.";
+    await sb.auth.signOut();
+    document.getElementById("loginBox").style.display="block";
+    return;
+  }
+  myRole = r.data;
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("roleLabel").textContent = ROLE_NAME[myRole] || myRole;
+  document.getElementById("userLabel").textContent = u.data.user.email || "";
+  buildTabs();
+  if(!isFull()){
+    ["delProductBtn","delArticleBtn","delVideoBtn"].forEach(function(id){ var b=document.getElementById(id); if(b) b.style.display="none"; });
+  }
+  await loadAllAdmin();
+}
+async function doLogout(){ await sb.auth.signOut(); location.reload(); }
+function fmtCmd(cmd, val){ document.execCommand(cmd, false, val||null); document.getElementById("aContent").focus(); }
+function insertImage(){
+  var url = prompt("Dán link ảnh cần chèn:"); if(!url) return;
+  document.execCommand("insertHTML", false, '<img src="' + url.replace(/"/g,"") + '" style="max-width:100%">');
+}
+function insertVideo(){
+  var url = prompt("Dán link video (YouTube, TikTok hoặc file video trực tiếp):"); if(!url) return;
+  var html = "";
+  if(url.indexOf("youtube")>=0 || url.indexOf("youtu.be")>=0) html = '<p><a href="' + url + '" target="_blank" rel="noopener">Xem video: ' + url + '</a></p>';
+  else if(url.indexOf("tiktok")>=0) html = '<p><a href="' + url + '" target="_blank" rel="noopener">Xem video trên TikTok: ' + url + '</a></p>';
+  else html = '<video controls src="' + url + '" style="max-width:100%"></video>';
+  document.execCommand("insertHTML", false, html);
+}
+</script>
+<script>
+async function loadAllAdmin(){
+  try{
+    var r = await Promise.all([
+      sb.from("products").select("*").order("sort_order"),
+      sb.from("articles").select("*").order("sort_order"),
+      sb.from("collections").select("*, collection_items(article_id)").order("sort_order"),
+      sb.from("feed_posts").select("*").order("created_at", {ascending:false}),
+      sb.from("videos").select("*").order("sort_order")
+    ]);
+    if(r[0].error) throw r[0].error;
+    products = r[0].data||[]; articles = r[1].data||[]; collections = r[2].data||[];
+    renderProducts(); renderArticles(); renderFeedAdmin(r[3].data||[]); renderVideosAdmin(r[4].data||[]);
+    renderCollections();
+    if(isFull()){ loadOrders(); loadAdmins(); }
+  }catch(e){ showErr("Không tải được dữ liệu quản trị: " + (e.message||e)); }
+}
+function renderProducts(){
+  document.getElementById("productList").innerHTML = '<table><tr><th>Tên</th><th>Nhóm</th><th>Giá</th><th>Đã bán</th><th></th></tr>' + products.map(function(p){
+    return '<tr><td><b>' + esc(p.name) + '</b><br><span class="muted">' + esc(p.slug) + '</span></td><td>' + esc(p.category) + '</td><td>' + fmt(p.price_vnd) + '</td><td>' + (p.sold_count||0) + '</td><td><button class="btn ghost small" onclick="editProduct(\'' + p.id + '\')">Sửa</button></td></tr>';
+  }).join("") + '</table>';
+}
+function editProduct(id){
+  var p = products.find(function(x){ return x.id===id; }); if(!p) return;
+  document.getElementById("pId").value = p.id;
+  document.getElementById("pName").value = p.name||""; document.getElementById("pSlug").value = p.slug||"";
+  document.getElementById("pCat").value = p.category; document.getElementById("pUnit").value = p.unit||"kg";
+  document.getElementById("pPrice").value = p.price_vnd; document.getElementById("pOld").value = p.old_price_vnd||"";
+  document.getElementById("pBadge").value = p.badge||""; document.getElementById("pGarden").value = p.garden||"";
+  document.getElementById("pSold").value = p.sold_count||0; document.getElementById("pStock").value = p.stock_status||"Còn hàng";
+  document.getElementById("pImg").value = p.image_url||""; document.getElementById("pShort").value = p.short_desc||"";
+  document.getElementById("pDesc").value = p.description||"";
+  document.getElementById("pActive").checked = !!p.is_active; document.getElementById("pFeat").checked = !!p.is_featured;
+  document.getElementById("pOrder").value = p.sort_order||0;
+  window.scrollTo(0, document.getElementById("pName").offsetTop);
+}
+function clearProduct(){ ["pId","pName","pSlug","pBadge","pGarden","pImg","pShort","pDesc"].forEach(function(id){ document.getElementById(id).value=""; }); document.getElementById("pPrice").value=""; document.getElementById("pOld").value=""; document.getElementById("pSold").value="0"; document.getElementById("pOrder").value="0"; document.getElementById("pActive").checked=true; document.getElementById("pFeat").checked=false; }
+async function saveProduct(){
+  var id = document.getElementById("pId").value;
+  var row = {
+    name: document.getElementById("pName").value.trim(),
+    slug: document.getElementById("pSlug").value.trim(),
+    category: document.getElementById("pCat").value,
+    unit: document.getElementById("pUnit").value.trim()||"kg",
+    price_vnd: parseInt(document.getElementById("pPrice").value||"0",10),
+    old_price_vnd: document.getElementById("pOld").value ? parseInt(document.getElementById("pOld").value,10) : null,
+    badge: document.getElementById("pBadge").value.trim()||null,
+    garden: document.getElementById("pGarden").value.trim()||null,
+    sold_count: parseInt(document.getElementById("pSold").value||"0",10),
+    stock_status: document.getElementById("pStock").value.trim()||"Còn hàng",
+    image_url: document.getElementById("pImg").value.trim()||null,
+    short_desc: document.getElementById("pShort").value.trim()||null,
+    description: document.getElementById("pDesc").value.trim()||null,
+    is_active: document.getElementById("pActive").checked,
+    is_featured: document.getElementById("pFeat").checked,
+    sort_order: parseInt(document.getElementById("pOrder").value||"0",10)
+  };
+  if(!row.name || !row.slug){ showErr("Sản phẩm cần có tên và slug."); return; }
+  try{
+    var r = id ? await sb.from("products").update(row).eq("id", id) : await sb.from("products").insert(row);
+    if(r.error) throw r.error;
+    showOk("Đã lưu sản phẩm."); clearProduct(); loadAllAdmin();
+  }catch(e){ showErr("Lưu sản phẩm chưa được: " + (e.message||e)); }
+}
+async function deleteProduct(){
+  if(!isFull()){ showErr("Chỉ Chủ hộ và Admin mới xóa sản phẩm."); return; }
+  var id = document.getElementById("pId").value; if(!id){ showErr("Chọn 1 sản phẩm cần xóa trước."); return; }
+  if(!confirm("Xóa sản phẩm này?")) return;
+  var r = await sb.from("products").delete().eq("id", id);
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; }
+  showOk("Đã xóa sản phẩm."); clearProduct(); loadAllAdmin();
+}
+function renderArticles(){
+  document.getElementById("articleList").innerHTML = '<table><tr><th>Tiêu đề</th><th>Chủ đề</th><th></th></tr>' + articles.map(function(a){
+    return '<tr><td><b>' + esc(a.title) + '</b><br><span class="muted">' + esc(a.slug) + '</span></td><td>' + esc(a.topic) + '</td><td><button class="btn ghost small" onclick="editArticle(\'' + a.id + '\')">Sửa</button></td></tr>';
+  }).join("") + '</table>';
+}
+function editArticle(id){
+  var a = articles.find(function(x){ return x.id===id; }); if(!a) return;
+  document.getElementById("aId").value = a.id;
+  document.getElementById("aTitle").value = a.title||""; document.getElementById("aSlug").value = a.slug||"";
+  document.getElementById("aTopic").value = a.topic; document.getElementById("aGarden").value = a.garden||"";
+  document.getElementById("aCover").value = a.cover_image_url||""; document.getElementById("aTags").value = (a.tags||[]).join(", ");
+  document.getElementById("aExcerpt").value = a.excerpt||"";
+  document.getElementById("aContent").innerHTML = a.content_html||"";
+  document.getElementById("aPub").checked = !!a.is_published; document.getElementById("aFeat").checked = !!a.is_featured;
+  document.getElementById("aOrder").value = a.sort_order||0;
+  var col = collections.find(function(c){ return (c.collection_items||[]).some(function(i){ return i.article_id===a.id; }); });
+  document.getElementById("aCollections").innerHTML = collections.map(function(c){
+    var checked = (c.collection_items||[]).some(function(i){ return i.article_id===a.id; });
+    return '<label style="font-weight:400"><input type="checkbox" data-col="' + c.id + '"' + (checked?" checked":"") + ' style="width:auto"> ' + esc(c.title) + '</label>';
+  }).join(" ") || '<span class="muted">Chưa có danh sách nào.</span>';
+}
+function clearArticle(){ ["aId","aTitle","aSlug","aGarden","aCover","aTags","aExcerpt"].forEach(function(id){ document.getElementById(id).value=""; }); document.getElementById("aContent").innerHTML=""; document.getElementById("aPub").checked=true; document.getElementById("aFeat").checked=false; document.getElementById("aOrder").value="0"; document.getElementById("aCollections").innerHTML=""; }
+async function saveArticle(){
+  var id = document.getElementById("aId").value;
+  var row = {
+    title: document.getElementById("aTitle").value.trim(),
+    slug: document.getElementById("aSlug").value.trim(),
+    topic: document.getElementById("aTopic").value,
+    garden: document.getElementById("aGarden").value.trim()||null,
+    cover_image_url: document.getElementById("aCover").value.trim()||null,
+    tags: document.getElementById("aTags").value.split(",").map(function(t){ return t.trim(); }).filter(function(t){ return t; }),
+    excerpt: document.getElementById("aExcerpt").value.trim()||null,
+    content_html: document.getElementById("aContent").innerHTML,
+    is_published: document.getElementById("aPub").checked,
+    is_featured: document.getElementById("aFeat").checked,
+    sort_order: parseInt(document.getElementById("aOrder").value||"0",10)
+  };
+  if(!row.title || !row.slug){ showErr("Bài viết cần có tiêu đề và slug."); return; }
+  try{
+    var r, artId = id;
+    if(id){ r = await sb.from("articles").update(row).eq("id", id); }
+    else { r = await sb.from("articles").insert(row).select("id").single(); if(r.data) artId = r.data.id; }
+    if(r.error) throw r.error;
+    var checks = document.querySelectorAll("#aCollections input[data-col]");
+    for(var i=0;i<checks.length;i++){
+      var colId = checks[i].getAttribute("data-col");
+      if(checks[i].checked){ await sb.from("collection_items").upsert({collection_id:colId, article_id:artId, sort_order:0}); }
+      else { await sb.from("collection_items").delete().eq("collection_id", colId).eq("article_id", artId); }
+    }
+    showOk("Đã lưu bài viết."); clearArticle(); loadAllAdmin();
+  }catch(e){ showErr("Lưu bài viết chưa được: " + (e.message||e)); }
+}
+async function deleteArticle(){
+  if(!isFull()){ showErr("Chỉ Chủ hộ và Admin mới xóa bài viết."); return; }
+  var id = document.getElementById("aId").value; if(!id){ showErr("Chọn 1 bài viết cần xóa trước."); return; }
+  if(!confirm("Xóa bài viết này?")) return;
+  var r = await sb.from("articles").delete().eq("id", id);
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; }
+  showOk("Đã xóa bài viết."); clearArticle(); loadAllAdmin();
+}
+function renderCollections(){
+  document.getElementById("collectionList").innerHTML = collections.map(function(c){
+    var n = (c.collection_items||[]).length;
+    return '<p><b>' + esc(c.title) + '</b> <span class="muted">(' + n + ' bài)</span> <button class="btn ghost small" onclick="deleteCollection(\'' + c.id + '\')">Xóa danh sách</button></p>';
+  }).join("") || '<p class="muted">Chưa có danh sách nào.</p>';
+}
+async function createCollection(){
+  var title = document.getElementById("newColTitle").value.trim();
+  var slug = document.getElementById("newColSlug").value.trim();
+  if(!title || !slug){ showErr("Nhập tên và slug của danh sách."); return; }
+  var r = await sb.from("collections").insert({title:title, slug:slug});
+  if(r.error){ showErr("Tạo danh sách chưa được: " + r.error.message); return; }
+  showOk("Đã tạo danh sách."); loadAllAdmin();
+}
+async function deleteCollection(id){
+  if(!isFull()){ showErr("Chỉ Chủ hộ và Admin mới xóa danh sách."); return; }
+  if(!confirm("Xóa danh sách này? Bài viết trong danh sách không bị xóa.")) return;
+  var r = await sb.from("collections").delete().eq("id", id);
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; }
+  loadAllAdmin();
+}
+async function renderFeedAdmin(list){
+  var html = "";
+  for(var i=0;i<list.length;i++){
+    var p = list[i];
+    var cr = await sb.from("feed_comments").select("*").eq("post_id", p.id).order("created_at");
+    var comments = cr.data||[];
+    html += '<div style="border-top:1px solid var(--line);padding:10px 0"><b>' + esc(p.author_name) + '</b> <span class="muted">' + new Date(p.created_at).toLocaleString("vi-VN") + (p.is_hidden ? " - Đang ẩn" : "") + '</span><p>' + esc(p.content) + '</p><p class="muted">Thích: ' + (p.likes_count||0) + '</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" onclick="toggleHidePost(\'' + p.id + '\',' + p.is_hidden + ')">' + (p.is_hidden ? "Hiện bài" : "Ẩn bài") + '</button><button class="btn danger small" onclick="deletePost(\'' + p.id + '\')">Xóa bài</button></div>' + comments.map(function(c){ return '<p style="margin-left:12px"><b>' + esc(c.author_name) + ':</b> ' + esc(c.content) + ' <button class="btn ghost small" onclick="toggleHideComment(\'' + c.id + '\',' + c.is_hidden + ')">' + (c.is_hidden ? "Hiện" : "Ẩn") + '</button></p>'; }).join("") + '</div>';
+  }
+  document.getElementById("feedAdminList").innerHTML = html || '<p class="muted">Chưa có bài đăng nào.</p>';
+}
+async function toggleHidePost(id, hidden){
+  var r = await sb.from("feed_posts").update({is_hidden:!hidden}).eq("id", id);
+  if(r.error){ showErr("Chưa đổi được: " + r.error.message); return; } loadAllAdmin();
+}
+async function deletePost(id){
+  if(!isFull()){ showErr("Chỉ Chủ hộ và Admin mới xóa bài đăng."); return; }
+  if(!confirm("Xóa bài đăng này?")) return;
+  var r = await sb.from("feed_posts").delete().eq("id", id);
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; } loadAllAdmin();
+}
+async function toggleHideComment(id, hidden){
+  var r = await sb.from("feed_comments").update({is_hidden:!hidden}).eq("id", id);
+  if(r.error){ showErr("Chưa đổi được: " + r.error.message); return; } loadAllAdmin();
+}
+function renderVideosAdmin(list){
+  document.getElementById("videoList").innerHTML = '<table><tr><th>Tiêu đề</th><th>Ghim</th><th></th></tr>' + list.map(function(v){
+    return '<tr><td><b>' + esc(v.title) + '</b><br><span class="muted">' + esc(v.slug) + '</span></td><td>' + (v.is_pinned ? "Có" : "") + '</td><td><button class="btn ghost small" onclick="editVideo(\'' + v.id + '\')">Sửa</button></td></tr>';
+  }).join("") + '</table>';
+  window._videos = list;
+}
+function editVideo(id){
+  var v = (window._videos||[]).find(function(x){ return x.id===id; }); if(!v) return;
+  document.getElementById("vId").value = v.id;
+  document.getElementById("vTitle").value = v.title||""; document.getElementById("vSlug").value = v.slug||"";
+  document.getElementById("vUrl").value = v.video_url||""; document.getElementById("vCover").value = v.cover_image_url||"";
+  document.getElementById("vAuthor").value = v.author_name||""; document.getElementById("vGarden").value = v.garden||"";
+  document.getElementById("vDur").value = v.duration_seconds||0; document.getElementById("vDesc").value = v.description||"";
+  document.getElementById("vPin").checked = !!v.is_pinned; document.getElementById("vActive").checked = !!v.is_active;
+  document.getElementById("vOrder").value = v.sort_order||0;
+}
+function clearVideo(){ ["vId","vTitle","vSlug","vUrl","vCover","vAuthor","vGarden","vDesc"].forEach(function(id){ document.getElementById(id).value=""; }); document.getElementById("vDur").value="0"; document.getElementById("vOrder").value="0"; document.getElementById("vPin").checked=false; document.getElementById("vActive").checked=true; }
+async function saveVideo(){
+  var id = document.getElementById("vId").value;
+  var row = {
+    title: document.getElementById("vTitle").value.trim(),
+    slug: document.getElementById("vSlug").value.trim(),
+    video_url: document.getElementById("vUrl").value.trim()||null,
+    cover_image_url: document.getElementById("vCover").value.trim()||null,
+    author_name: document.getElementById("vAuthor").value.trim()||null,
+    garden: document.getElementById("vGarden").value.trim()||null,
+    duration_seconds: parseInt(document.getElementById("vDur").value||"0",10),
+    description: document.getElementById("vDesc").value.trim()||null,
+    is_pinned: document.getElementById("vPin").checked,
+    is_active: document.getElementById("vActive").checked,
+    sort_order: parseInt(document.getElementById("vOrder").value||"0",10)
+  };
+  if(!row.title || !row.slug){ showErr("Video cần có tiêu đề và slug."); return; }
+  var r = id ? await sb.from("videos").update(row).eq("id", id) : await sb.from("videos").insert(row);
+  if(r.error){ showErr("Lưu video chưa được: " + r.error.message); return; }
+  showOk("Đã lưu video."); clearVideo(); loadAllAdmin();
+}
+async function deleteVideo(){
+  if(!isFull()){ showErr("Chỉ Chủ hộ và Admin mới xóa video."); return; }
+  var id = document.getElementById("vId").value; if(!id){ showErr("Chọn 1 video cần xóa trước."); return; }
+  if(!confirm("Xóa video này?")) return;
+  var r = await sb.from("videos").delete().eq("id", id);
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; }
+  showOk("Đã xóa video."); clearVideo(); loadAllAdmin();
+}
+async function loadOrders(){
+  var status = document.getElementById("orderStatusFilter").value;
+  var deleted = document.getElementById("orderDeleted").checked;
+  var q = sb.from("orders").select("*").eq("is_deleted", deleted).order("created_at", {ascending:false});
+  if(status) q = q.eq("status", status);
+  var r = await q;
+  if(r.error){ showErr("Không tải được đơn hàng: " + r.error.message); return; }
+  orders = r.data||[];
+  document.getElementById("orderList").innerHTML = orders.map(function(o){
+    return '<div style="border-top:1px solid var(--line);padding:10px 0"><b>' + esc(o.order_code) + '</b> - ' + esc(o.customer_name) + ' - ' + esc(o.phone) + '<br><span class="muted">' + fmt(o.total_vnd) + ' - ' + new Date(o.created_at).toLocaleString("vi-VN") + '</span><br><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><select onchange="changeOrderStatus(\'' + o.id + '\', this.value)">' + ["Chờ xác nhận","Đã xác nhận","Đang giao","Đã giao","Đã huỷ"].map(function(s){ return '<option' + (s===o.status?" selected":"") + '>' + s + '</option>'; }).join("") + '</select><button class="btn ghost small" onclick="showOrderDetail(\'' + o.id + '\')">Xem chi tiết</button>' + (o.is_deleted ? '<button class="btn ghost small" onclick="restoreOrder(\'' + o.id + '\')">Khôi phục</button><button class="btn danger small" onclick="hardDeleteOrder(\'' + o.id + '\',\'' + o.order_code + '\')">Xóa vĩnh viễn</button>' : '<button class="btn ghost small" onclick="softDeleteOrder(\'' + o.id + '\')">Xóa mềm</button>') + '</div></div>';
+  }).join("") || '<p class="muted">Không có đơn hàng nào.</p>';
+}
+async function changeOrderStatus(id, status){
+  var r = await sb.from("orders").update({status:status}).eq("id", id);
+  if(r.error){ showErr("Đổi trạng thái chưa được: " + r.error.message); loadOrders(); return; }
+  showOk("Đã đổi trạng thái đơn."); loadOrders();
+}
+async function showOrderDetail(id){
+  var o = orders.find(function(x){ return x.id===id; }); if(!o) return;
+  var ir = await sb.from("order_items").select("*").eq("order_id", id);
+  var hr = await sb.from("order_status_history").select("*").eq("order_id", id).order("created_at");
+  var items = ir.data||[]; var hist = hr.data||[];
+  document.getElementById("orderDetail").innerHTML = '<div class="formcard"><h3>Đơn ' + esc(o.order_code) + '</h3><p>' + esc(o.customer_name) + ' - ' + esc(o.phone) + ' - ' + esc(o.address) + '</p><p class="muted">' + esc(o.note||"") + '</p>' + items.map(function(i){ return '<p>' + esc(i.product_name) + ' x ' + i.quantity + ' - ' + fmt(i.unit_price_vnd) + '</p>'; }).join("") + '<p><b>Tiền hàng ' + fmt(o.subtotal_vnd) + ' - Phí giao ' + fmt(o.shipping_fee_vnd) + ' - Tổng ' + fmt(o.total_vnd) + '</b></p><h4>Lịch sử trạng thái</h4>' + hist.map(function(h){ return '<p class="muted">' + new Date(h.created_at).toLocaleString("vi-VN") + ': ' + esc(h.old_status||"") + ' thành ' + esc(h.new_status) + '</p>'; }).join("") + '</div>';
+}
+async function softDeleteOrder(id){
+  var r = await sb.from("orders").update({is_deleted:true}).eq("id", id);
+  if(r.error){ showErr("Xóa mềm chưa được: " + r.error.message); return; } loadOrders();
+}
+async function restoreOrder(id){
+  var r = await sb.from("orders").update({is_deleted:false}).eq("id", id);
+  if(r.error){ showErr("Khôi phục chưa được: " + r.error.message); return; } loadOrders();
+}
+async function hardDeleteOrder(id, code){
+  var typed = prompt("Xóa vĩnh viễn không khôi phục được. Nhập đúng mã đơn " + code + " để xác nhận:");
+  if(typed === null) return;
+  if(typed.trim() !== code){ showErr("Mã đơn không đúng, chưa xóa."); return; }
+  var r = await sb.rpc("admin_hard_delete_order", {p_order_id:id, p_order_code:code});
+  if(r.error){ showErr("Xóa vĩnh viễn chưa được: " + r.error.message); return; }
+  showOk("Đã xóa vĩnh viễn đơn " + code + "."); loadOrders();
+}
+async function loadAdmins(){
+  var r = await sb.rpc("admin_list_admins");
+  if(r.error){ document.getElementById("adminList").innerHTML = '<p class="muted">Không xem được danh sách quản trị: ' + esc(r.error.message) + '</p>'; return; }
+  var list = r.data||[];
+  document.getElementById("adminList").innerHTML = '<table><tr><th>Email</th><th>Cấp</th><th>Ghi chú</th><th></th></tr>' + list.map(function(a){
+    var self = a.user_id===myId;
+    var isChu = a.role==="chu_ho";
+    var canTouch = !self && !(isChu && myRole!=="chu_ho");
+    return '<tr><td>' + esc(a.email) + '</td><td>' + esc(ROLE_NAME[a.role]||a.role) + '</td><td>' + esc(a.note||"") + '</td><td>' + (canTouch ? '<select onchange="setAdminRole(\'' + a.user_id + '\', this.value)">' + ["chu_ho","admin","kiem_duyet"].map(function(ro){ return '<option value="' + ro + '"' + (ro===a.role?" selected":"") + '>' + ROLE_NAME[ro] + '</option>'; }).join("") + '</select> <button class="btn danger small" onclick="removeAdmin(\'' + a.user_id + '\')">Xóa</button>' : '<span class="muted">' + (self ? "Chính mình" : "Không được chạm vào Chủ hộ") + '</span>') + '</td></tr>';
+  }).join("") + '</table>';
+}
+async function setAdminRole(userId, role){
+  var r = await sb.rpc("admin_set_role", {p_user_id:userId, p_role:role, p_note:""});
+  if(r.error){ showErr("Đổi cấp chưa được: " + r.error.message); loadAdmins(); return; }
+  showOk("Đã đổi cấp quản trị."); loadAdmins();
+}
+async function removeAdmin(userId){
+  if(!confirm("Xóa tài khoản quản trị này?")) return;
+  var r = await sb.rpc("admin_remove_admin", {p_user_id:userId});
+  if(r.error){ showErr("Xóa chưa được: " + r.error.message); return; }
+  showOk("Đã xóa tài khoản quản trị."); loadAdmins();
+}
+async function changePassword(){
+  var p = document.getElementById("newPass").value;
+  if(!p || p.length < 6){ showErr("Mật khẩu mới cần ít nhất 6 ký tự."); return; }
+  var r = await sb.auth.updateUser({password:p});
+  if(r.error){ showErr("Đổi mật khẩu chưa được: " + r.error.message); return; }
+  document.getElementById("newPass").value="";
+  showOk("Đã đổi mật khẩu.");
+}
+cfg = getCfg();
+if(!cfg){ document.getElementById("setup").style.display="block"; }
+else{
+  sb = window.supabase.createClient(cfg.url, cfg.key);
+  document.getElementById("loginBox").style.display="block";
+  sb.auth.getSession().then(function(s){
+    if(s.data && s.data.session) afterLogin();
+  });
+}
+</script>
+</body>
+</html>

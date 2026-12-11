@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TACHI FARM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#2e7d32;--green2:#43a047;--light:#e8f5e9;--bg:#f7f9f4;--text:#22301f;--muted:#6b7a68;--line:#dfe8dc;--red:#c62828;--amber:#f9a825}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+a{color:var(--green);text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+img{max-width:100%;display:block}
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.topbar{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 16px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:900;letter-spacing:1px;color:var(--green)}
+nav.mainnav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.mainnav button{background:none;border:0;padding:8px 12px;border-radius:20px;font-size:15px;font-weight:600;color:var(--text)}
+nav.mainnav button.active{background:var(--green);color:#fff}
+.cartbtn{background:var(--green);color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+section.page{display:none}
+section.page.on{display:block}
+.err{background:#fdecea;color:var(--red);border:1px solid #f5c6cb;padding:10px 12px;border-radius:8px;margin:12px 0;display:none;white-space:pre-wrap}
+.ok{background:var(--light);color:var(--green);border:1px solid #a5d6a7;padding:10px 12px;border-radius:8px;margin:12px 0;display:none;white-space:pre-wrap}
+.hero{position:relative;border-radius:16px;overflow:hidden;background:#1b5e20;color:#fff;min-height:340px}
+.slide{display:none;height:340px;padding:36px;flex-direction:column;justify-content:flex-end;background-size:cover;background-position:center}
+.slide.on{display:flex}
+.slide::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(0,0,0,.65))}
+.slide>*{position:relative;z-index:1}
+.slide h2{font-size:30px;line-height:1.25;max-width:640px}
+.slide p{max-width:640px;opacity:.95;margin-top:8px}
+.slide .cta{margin-top:14px;display:inline-block;background:#fff;color:var(--green);padding:9px 16px;border-radius:20px;font-weight:700;border:0}
+.hero .arrow{position:absolute;top:45%;z-index:2;background:rgba(255,255,255,.9);border:0;width:40px;height:40px;border-radius:50%;font-size:20px}
+.hero .prev{left:10px}.hero .next{right:10px}
+.dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:6px}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.6);padding:0}
+.dots button.on{background:#fff}
+.counter{position:absolute;top:12px;right:12px;z-index:2;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:14px;font-size:13px}
+h1.sec{font-size:24px;margin:28px 0 6px}
+.sub{color:var(--muted);margin-bottom:14px}
+.plots{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.plot{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.plot h3{color:var(--green);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card .thumb{height:170px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:44px}
+.card .thumb img{width:100%;height:100%;object-fit:cover}
+.card .body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.badge{display:inline-block;background:#fff3e0;color:#e65100;font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px;width:max-content}
+.price{font-weight:900;color:var(--green);font-size:18px}
+.old{color:var(--muted);text-decoration:line-through;font-weight:400;font-size:14px;margin-left:6px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700}
+.btn.ghost{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.small{padding:6px 10px;font-size:14px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:#fff}
+label{font-weight:600;font-size:14px;display:block;margin:10px 0 4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chips button{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:20px;padding:7px 13px;font-weight:600}
+.chips button.on{background:var(--green);color:#fff}
+.grouptitle{font-size:20px;color:var(--green);margin:26px 0 10px;border-left:4px solid var(--green);padding-left:10px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);background:#fff;z-index:90;box-shadow:-4px 0 20px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .25s;padding:18px;overflow:auto}
+.drawer.open{transform:none}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:none}
+.overlay.on{display:block}
+.modal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:20px}
+.modal .box img{border-radius:10px}
+.post{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.post h3{margin-bottom:4px}
+.videocard{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.videocard .thumb{height:180px;background:#263238;color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px}
+.videocard .body{padding:12px}
+.setup{max-width:560px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+.setup h1{margin-bottom:8px}
+.note{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
+.bottomnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--line)}
+.bottomnav button{flex:1;background:none;border:0;padding:10px 4px;font-size:13px;font-weight:600;color:var(--text)}
+.bottomnav button.on{color:var(--green)}
+footer{margin:40px 0 20px;color:var(--muted);text-align:center;font-size:14px}
+@media(max-width:768px){.plots,.grid{grid-template-columns:1fr 1fr}.slide{height:300px;padding:22px}.slide h2{font-size:23px}nav.mainnav{display:none}.bottomnav{display:flex}body{padding-bottom:56px}.topbar{padding:10px 12px}}
+@media(max-width:520px){.plots,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="setup" class="setup" style="display:none">
+  <h1>Cài đặt kết nối TACHI FARM</h1>
+  <p class="muted">Trang web chưa nối được với Supabase. Bao dán 2 thông tin dưới đây 1 lần, trang sẽ nhớ trên máy này.</p>
+  <div class="note">Chỉ dán khóa anon (publishable) vào đây. Không bao giờ dán khóa service_role (khóa bí mật) vào trang web, vào chat hay lên GitHub.</div>
+  <label>Project URL</label>
+  <input id="cfgUrl" value="https://vciobavhtakuytzmtmwi.supabase.co">
+  <label>Khóa anon (publishable)</label>
+  <input id="cfgKey" type="password" placeholder="Dán khóa anon vào đây" autocomplete="off">
+  <div style="margin-top:14px"><button class="btn" onclick="saveCfg()">Lưu và vào trang</button></div>
+  <p class="muted" style="margin-top:10px">Lấy khóa ở Supabase Dashboard, dự án tachi-farm, mục Settings, rồi API, ô anon public.</p>
+  <div id="setupErr" class="err"></div>
+</div>
+
+<div id="app" style="display:none">
+<header>
+  <div class="topbar">
+    <div class="logo">TACHI FARM</div>
+    <nav class="mainnav">
+      <button data-page="home" class="active" onclick="go('home')">TACHI FARM</button>
+      <button data-page="feed" onclick="go('feed')">Bảng tin</button>
+      <button data-page="tech" onclick="go('tech')">Kỹ thuật nông nghiệp</button>
+      <button data-page="shop" onclick="go('shop')">Sản phẩm</button>
+    </nav>
+    <button class="cartbtn" onclick="openCart()">Giỏ hàng (<span id="cartCount">0</span>)</button>
+  </div>
+</header>
+<div class="wrap">
+  <div id="err" class="err"></div>
+  <div id="ok" class="ok"></div>
+
+  <section id="page-home" class="page on">
+    <div class="hero" id="hero"></div>
+    <h1 class="sec">Giới thiệu về TACHI FARM</h1>
+    <p class="sub">Làm vườn có ghi chép, chia sẻ có căn cứ. Vườn ghi lại từng ngày chăm sóc, từng đợt phun và từng vụ thu hoạch, rồi chia sẻ lại cho bà con cùng làm.</p>
+    <div class="plots">
+      <div class="plot"><h3>Rẫy ngoài</h3><p class="muted">Hồ tiêu, cà phê Robusta. Đất đỏ, trụ tiêu cao, cà phê hái chín chọn lọc.</p></div>
+      <div class="plot"><h3>Rẫy xa</h3><p class="muted">Sầu riêng Ri6. Trái chín cây tự nhiên, cơm vàng, hạt lép.</p></div>
+      <div class="plot"><h3>Vườn Ông Bà</h3><p class="muted">Vải thiều u hồng. Khoanh vỏ, ép hoa theo lịch, kiểm tra nụ từng cây.</p></div>
+      <div class="plot"><h3>Vườn nhà</h3><p class="muted">Hoa màu và rau củ theo mùa. Luân canh, hái sáng sớm, giao trong ngày.</p></div>
+    </div>
+    <h1 class="sec">Bài kỹ thuật mới</h1>
+    <p class="sub">Xem đủ 13 bài trong mục Kỹ thuật nông nghiệp.</p>
+    <div id="homeArticles" class="grid"></div>
+  </section>
+
+  <section id="page-feed" class="page">
+    <h1 class="sec">Bảng tin</h1>
+    <p class="sub">Chia sẻ nhật ký vườn, hỏi đáp và kinh nghiệm làm vườn của các thành viên.</p>
+    <div class="post">
+      <label>Tên hiển thị</label><input id="postName" placeholder="Tên của bạn">
+      <label>Chia sẻ của bạn</label><textarea id="postContent" rows="3" placeholder="Hôm nay vườn có gì mới?"></textarea>
+      <div style="margin-top:10px"><button class="btn" onclick="createPost()">Đăng bài</button></div>
+    </div>
+    <div id="videoBlock"></div>
+    <div id="feedList"></div>
+  </section>
+
+  <section id="page-tech" class="page">
+    <h1 class="sec">Kỹ thuật nông nghiệp</h1>
+    <p class="sub">Bài viết do vườn soạn, ghi đúng lịch và công thức đã làm thật ngoài vườn.</p>
+    <div class="chips" id="topicChips"></div>
+    <label>Danh sách tùy chỉnh</label>
+    <select id="collectionSel" onchange="loadArticles()"><option value="">Tất cả bài viết</option></select>
+    <div id="articleList" class="grid" style="margin-top:14px"></div>
+  </section>
+
+  <section id="page-shop" class="page">
+    <h1 class="sec">Sản phẩm</h1>
+    <p class="sub">Bán hàng nằm ở khu riêng này. Giá trong trang là giá tham khảo, Bao chốt lại trong admin trước khi mở bán.</p>
+    <div class="row">
+      <input id="search" placeholder="Tìm sản phẩm" oninput="renderShop()" style="flex:2;min-width:180px">
+      <select id="sortSel" onchange="renderShop()" style="flex:1;min-width:150px">
+        <option value="default">Sắp xếp: mặc định</option>
+        <option value="priceAsc">Giá tăng dần</option>
+        <option value="priceDesc">Giá giảm dần</option>
+        <option value="sold">Bán chạy nhất</option>
+      </select>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div id="shopList"></div>
+    <div class="note">Phí giao hàng 30.000đ, miễn phí từ 500.000đ. Đặt hàng không cần tài khoản.</div>
+    <p class="muted">Hotline: <span id="hotline">-</span> - <a href="admin.html">Trang quản trị</a></p>
+  </section>
+</div>
+
+<nav class="bottomnav">
+  <button data-page="home" class="on" onclick="go('home')">TACHI FARM</button>
+  <button data-page="feed" onclick="go('feed')">Bảng tin</button>
+  <button data-page="tech" onclick="go('tech')">Kỹ thuật</button>
+  <button data-page="shop" onclick="go('shop')">Sản phẩm</button>
+</nav>
+<footer>© TACHI FARM - Chia sẻ kinh nghiệm làm vườn trước, bán hàng sau.<br><button class="btn ghost small" onclick="resetCfg()">Xóa cấu hình Supabase trên máy này</button></footer>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+<aside class="drawer" id="cartDrawer">
+  <h2>Giỏ hàng</h2>
+  <div id="cartItems" style="margin-top:12px"></div>
+  <div id="cartTotal" style="margin-top:12px;font-weight:800"></div>
+  <h3 style="margin-top:18px">Thông tin giao hàng</h3>
+  <label>Họ tên người nhận</label><input id="coName">
+  <label>Số điện thoại</label><input id="coPhone" placeholder="0xxxxxxxxx" inputmode="tel">
+  <label>Địa chỉ giao hàng</label><input id="coAddress">
+  <label>Ghi chú (không bắt buộc)</label><input id="coNote">
+  <div style="margin-top:14px;display:flex;gap:8px"><button class="btn" onclick="checkout()">Đặt hàng</button><button class="btn ghost" onclick="closeAll()">Đóng</button></div>
+  <div id="cartErr" class="err"></div>
+  <div id="cartOk" class="ok"></div>
+</aside>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+var CFG_KEY = "tachi_supabase_cfg";
+var VOTER_KEY = "tachi_voter_key";
+var cfg = null, sb = null, products = [], articles = [], collections = [], videos = [], posts = [];
+var cart = JSON.parse(localStorage.getItem("tachi_cart") || "[]");
+var heroIdx = 0, heroTimer = null, heroSlides = [];
+var topicFilter = "Tất cả", catFilter = "Tất cả";
+var TOPICS = ["Tất cả","Vải thiều","Sầu riêng","Cà phê","Hồ tiêu","Hoa màu & rau củ","Phân bón & đất","Chăm sóc & phòng bệnh"];
+var CATS = ["Tất cả","Nông sản tươi","Đặc sản khô","Cây giống","Phân bón và vật tư"];
+function fmt(n){ return Number(n||0).toLocaleString("vi-VN") + "đ"; }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function showErr(m){ var e=document.getElementById("err"); e.style.display="block"; e.textContent=m; }
+function showOk(m){ var e=document.getElementById("ok"); e.style.display="block"; e.textContent=m; setTimeout(function(){e.style.display="none";},6000); }
+function getCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY)||"null"); }catch(e){ return null; } }
+function saveCfg(){
+  var url = document.getElementById("cfgUrl").value.trim();
+  var key = document.getElementById("cfgKey").value.trim();
+  var box = document.getElementById("setupErr");
+  if(!url || !key){ box.style.display="block"; box.textContent="Bao nhập đủ Project URL và khóa anon nhé."; return; }
+  if(key.indexOf("service_role") >= 0){ box.style.display="block"; box.textContent="Đây có vẻ là khóa service_role. Chỉ dùng khóa anon thôi nhé."; return; }
+  localStorage.setItem(CFG_KEY, JSON.stringify({url:url, key:key}));
+  location.reload();
+}
+function voterKey(){
+  var v = localStorage.getItem(VOTER_KEY);
+  if(!v){ v = "guest-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(VOTER_KEY, v); }
+  return v;
+}
+function go(page){
+  document.querySelectorAll("section.page").forEach(function(s){ s.classList.remove("on"); });
+  var el = document.getElementById("page-" + page); if(el) el.classList.add("on");
+  document.querySelectorAll("[data-page]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-page")===page); b.classList.toggle("on", b.getAttribute("data-page")===page); });
+  location.hash = page;
+  window.scrollTo(0,0);
+}
+function closeAll(){ document.getElementById("cartDrawer").classList.remove("open"); document.getElementById("overlay").classList.remove("on"); document.getElementById("modal").classList.remove("on"); }
+function openModal(html){ document.getElementById("modalBox").innerHTML = html; document.getElementById("modal").classList.add("on"); }
+function thumb(p, big){
+  if(p && p.image_url) return '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name||"") + '" loading="lazy">';
+  return '<div style="font-size:44px">' + (big ? "🌿" : "🌱") + "</div>";
+}
+</script>
+<script>
+async function loadAll(){
+  try{
+    var r = await Promise.all([
+      sb.from("products").select("*").eq("is_active", true).order("sort_order"),
+      sb.from("articles").select("*").eq("is_published", true).order("sort_order"),
+      sb.from("collections").select("*, collection_items(article_id)").eq("is_published", true).order("sort_order"),
+      sb.from("videos").select("*").eq("is_active", true).order("sort_order"),
+      sb.from("feed_posts").select("*").eq("is_hidden", false).order("created_at", {ascending:false}),
+      sb.from("settings").select("*")
+    ]);
+    if(r[0].error) throw r[0].error;
+    if(r[1].error) throw r[1].error;
+    products = r[0].data || []; articles = r[1].data || []; collections = r[2].data || [];
+    videos = r[3].data || []; posts = r[4].data || [];
+    var settings = {}; (r[5].data||[]).forEach(function(s){ settings[s.key]=s.value; });
+    if(settings.hotline && settings.hotline.number) document.getElementById("hotline").textContent = settings.hotline.number;
+    var sel = document.getElementById("collectionSel");
+    collections.forEach(function(c){ var o=document.createElement("option"); o.value=c.id; o.textContent=c.title; sel.appendChild(o); });
+    buildHero(); renderHomeArticles(); renderTopics(); renderCats(); renderShop(); renderFeed(); renderVideos();
+  }catch(e){ showErr("Không tải được dữ liệu từ Supabase: " + (e.message||e) + ". Bao kiểm tra lại khóa anon trong Cài đặt kết nối nhé."); }
+}
+function buildHero(){
+  var feats = products.filter(function(p){ return p.is_featured; }).slice(0,4);
+  while(feats.length < 4 && products.length) { var p = products[feats.length]; if(p && feats.indexOf(p)<0) feats.push(p); else break; }
+  var farts = articles.filter(function(a){ return a.is_featured; }).slice(0,4);
+  while(farts.length < 4 && articles.length) { var a = articles[farts.length]; if(a && farts.indexOf(a)<0) farts.push(a); else break; }
+  heroSlides = [{kind:"intro", title:"Làm vườn có ghi chép, chia sẻ có căn cứ", text:"TACHI FARM chia sẻ nhật ký chăm sóc, kỹ thuật trồng vải, sầu riêng, cà phê, hồ tiêu và hoa màu từ 4 mảnh vườn thật.", img:""}];
+  feats.forEach(function(p){ heroSlides.push({kind:"product", id:p.id, title:p.name, text:(p.short_desc||p.description||"") + " - " + fmt(p.price_vnd) + "/" + (p.unit||"kg"), img:p.image_url||""}); });
+  farts.forEach(function(a){ heroSlides.push({kind:"article", id:a.id, title:a.title, text:a.excerpt||"", img:a.cover_image_url||""}); });
+  var h = document.getElementById("hero");
+  h.innerHTML = heroSlides.map(function(s,i){
+    var bg = s.img ? ' style="background-image:url(' + esc(s.img) + ')"' : "";
+    var btn = s.kind==="product" ? '<button class="cta" onclick="quickView(\'' + s.id + '\')">Xem sản phẩm</button>'
+      : s.kind==="article" ? '<button class="cta" onclick="openArticle(\'' + s.id + '\')">Đọc bài viết</button>'
+      : '<button class="cta" onclick="go(\'tech\')">Xem kỹ thuật nông nghiệp</button>';
+    return '<div class="slide' + (i===0?" on":"") + '"' + bg + '><h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>' + btn + '</div>';
+  }).join("") + '<button class="arrow prev" onclick="heroGo(-1)">‹</button><button class="arrow next" onclick="heroGo(1)">›</button><div class="counter" id="heroCounter">1/' + heroSlides.length + '</div><div class="dots">' + heroSlides.map(function(s,i){ return '<button data-i="' + i + '" class="' + (i===0?"on":"") + '" onclick="heroTo(' + i + ')"></button>'; }).join("") + '</div>';
+  var startX = null;
+  h.addEventListener("touchstart", function(e){ startX = e.touches[0].clientX; pauseHero(); }, {passive:true});
+  h.addEventListener("touchend", function(e){ if(startX===null) return; var dx = e.changedTouches[0].clientX - startX; if(dx < -40) heroGo(1); else if(dx > 40) heroGo(-1); startX = null; startHero(); }, {passive:true});
+  h.addEventListener("mouseenter", pauseHero); h.addEventListener("mouseleave", startHero);
+  startHero();
+}
+function heroShow(i){
+  heroIdx = (i + heroSlides.length) % heroSlides.length;
+  document.querySelectorAll("#hero .slide").forEach(function(s,j){ s.classList.toggle("on", j===heroIdx); });
+  document.querySelectorAll("#hero .dots button").forEach(function(d,j){ d.classList.toggle("on", j===heroIdx); });
+  var c = document.getElementById("heroCounter"); if(c) c.textContent = (heroIdx+1) + "/" + heroSlides.length;
+}
+function heroGo(d){ heroShow(heroIdx + d); }
+function heroTo(i){ heroShow(i); }
+function startHero(){ pauseHero(); heroTimer = setInterval(function(){ heroGo(1); }, 6000); }
+function pauseHero(){ if(heroTimer) clearInterval(heroTimer); }
+function renderHomeArticles(){
+  document.getElementById("homeArticles").innerHTML = articles.slice(0,3).map(function(a){
+    return '<div class="card"><div class="thumb">' + (a.cover_image_url ? '<img src="' + esc(a.cover_image_url) + '" alt="">' : "📖") + '</div><div class="body"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.topic||"") + (a.garden ? " - " + esc(a.garden) : "") + '</span><p class="muted">' + esc(a.excerpt||"") + '</p><button class="btn ghost small" onclick="openArticle(\'' + a.id + '\')">Đọc bài</button></div></div>';
+  }).join("") || '<p class="muted">Chưa có bài viết nào.</p>';
+}
+function renderTopics(){
+  document.getElementById("topicChips").innerHTML = TOPICS.map(function(t){
+    return '<button class="' + (t===topicFilter?"on":"") + '" onclick="topicFilter=\'' + t.replace(/'/g,"") + '\';renderTopics();loadArticles()">' + esc(t) + '</button>';
+  }).join("");
+}
+function loadArticles(){
+  var colId = document.getElementById("collectionSel").value;
+  var list = articles;
+  if(colId){
+    var col = collections.find(function(c){ return c.id===colId; });
+    var ids = (col && col.collection_items ? col.collection_items.map(function(i){ return i.article_id; }) : []);
+    list = articles.filter(function(a){ return ids.indexOf(a.id) >= 0; });
+  } else if(topicFilter !== "Tất cả"){
+    list = articles.filter(function(a){ return a.topic === topicFilter; });
+  }
+  document.getElementById("articleList").innerHTML = list.map(function(a){
+    return '<div class="card"><div class="thumb">' + (a.cover_image_url ? '<img src="' + esc(a.cover_image_url) + '" alt="">' : "📖") + '</div><div class="body"><b>' + esc(a.title) + '</b><span class="muted">' + esc(a.topic||"") + (a.garden ? " - " + esc(a.garden) : "") + ' - ' + esc((a.tags||[]).join(", ")) + '</span><p class="muted">' + esc(a.excerpt||"") + '</p><button class="btn ghost small" onclick="openArticle(\'' + a.id + '\')">Đọc bài</button></div></div>';
+  }).join("") || '<p class="muted">Không có bài viết nào theo lựa chọn này.</p>';
+}
+function openArticle(id){
+  var a = articles.find(function(x){ return x.id===id; }); if(!a) return;
+  openModal('<button class="btn ghost small" onclick="closeAll()">Đóng</button><h2 style="margin:12px 0">' + esc(a.title) + '</h2><p class="muted">' + esc(a.topic||"") + (a.garden ? " - " + esc(a.garden) : "") + ' - ' + esc(a.author_name||"") + '</p>' + (a.cover_image_url ? '<img src="' + esc(a.cover_image_url) + '" style="margin:12px 0">' : "") + '<div>' + (a.content_html||"") + '</div>');
+}
+function renderCats(){
+  document.getElementById("catChips").innerHTML = CATS.map(function(c){
+    return '<button class="' + (c===catFilter?"on":"") + '" onclick="catFilter=\'' + c + '\';renderCats();renderShop()">' + esc(c) + '</button>';
+  }).join("");
+}
+function renderShop(){
+  var q = (document.getElementById("search").value||"").toLowerCase();
+  var sort = document.getElementById("sortSel").value;
+  var list = products.filter(function(p){ return (catFilter==="Tất cả" || p.category===catFilter) && (!q || p.name.toLowerCase().indexOf(q)>=0); });
+  if(sort==="priceAsc") list = list.slice().sort(function(a,b){ return a.price_vnd-b.price_vnd; });
+  if(sort==="priceDesc") list = list.slice().sort(function(a,b){ return b.price_vnd-a.price_vnd; });
+  if(sort==="sold") list = list.slice().sort(function(a,b){ return b.sold_count-a.sold_count; });
+  var html = "";
+  CATS.slice(1).forEach(function(cat){
+    if(catFilter!=="Tất cả" && catFilter!==cat) return;
+    var items = list.filter(function(p){ return p.category===cat; });
+    if(!items.length) return;
+    html += '<h2 class="grouptitle">' + esc(cat) + '</h2><div class="grid">' + items.map(function(p){
+      return '<div class="card"><div class="thumb">' + thumb(p) + '</div><div class="body">' + (p.badge ? '<span class="badge">' + esc(p.badge) + '</span>' : "") + '<b>' + esc(p.name) + '</b><span class="muted">' + esc(p.garden||"") + ' - Đã bán ' + (p.sold_count||0) + '</span><span class="price">' + fmt(p.price_vnd) + '/' + esc(p.unit||"kg") + (p.old_price_vnd ? '<span class="old">' + fmt(p.old_price_vnd) + '</span>' : "") + '</span><p class="muted">' + esc(p.short_desc||p.description||"") + '</p><span class="muted">' + esc(p.stock_status||"") + '</span><div class="row"><button class="btn small" onclick="addToCart(\'' + p.id + '\')">Thêm vào giỏ</button><button class="btn ghost small" onclick="quickView(\'' + p.id + '\')">Xem nhanh</button></div></div></div>';
+    }).join("") + '</div>';
+  });
+  document.getElementById("shopList").innerHTML = html || '<p class="muted">Không tìm thấy sản phẩm nào.</p>';
+}
+function quickView(id){
+  var p = products.find(function(x){ return x.id===id; }); if(!p) return;
+  openModal('<button class="btn ghost small" onclick="closeAll()">Đóng</button><div style="margin-top:12px">' + thumb(p, true) + '</div><h2 style="margin:12px 0">' + esc(p.name) + '</h2><p class="price">' + fmt(p.price_vnd) + '/' + esc(p.unit||"kg") + (p.old_price_vnd ? '<span class="old">' + fmt(p.old_price_vnd) + '</span>' : "") + '</p><p>' + esc(p.description||"") + '</p><p class="muted">Nhóm: ' + esc(p.category) + (p.garden ? ' - ' + esc(p.garden) : "") + ' - Đã bán ' + (p.sold_count||0) + ' - ' + esc(p.stock_status||"") + '</p><div style="margin-top:12px"><button class="btn" onclick="addToCart(\'' + p.id + '\');closeAll();openCart()">Thêm vào giỏ</button></div>');
+}
+function saveCart(){ localStorage.setItem("tachi_cart", JSON.stringify(cart)); document.getElementById("cartCount").textContent = cart.reduce(function(s,i){ return s+i.qty; },0); }
+function addToCart(id){
+  var it = cart.find(function(i){ return i.id===id; });
+  if(it) it.qty = Math.min(99, it.qty+1); else cart.push({id:id, qty:1});
+  saveCart(); showOk("Đã thêm vào giỏ hàng.");
+}
+function openCart(){
+  var box = document.getElementById("cartItems");
+  if(!cart.length){ box.innerHTML = '<p class="muted">Giỏ hàng đang trống.</p>'; }
+  else box.innerHTML = cart.map(function(it){
+    var p = products.find(function(x){ return x.id===it.id; }); if(!p) return "";
+    return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(p.name) + '</b><br><span class="muted">' + fmt(p.price_vnd) + ' x ' + it.qty + '</span></span><span class="row"><button class="btn ghost small" onclick="changeQty(\'' + it.id + '\',-1)">-</button><b>' + it.qty + '</b><button class="btn ghost small" onclick="changeQty(\'' + it.id + '\',1)">+</button><button class="btn ghost small" onclick="removeItem(\'' + it.id + '\')">Xóa</button></span></div>';
+  }).join("");
+  var sub = cart.reduce(function(s,it){ var p=products.find(function(x){ return x.id===it.id; }); return s + (p? p.price_vnd*it.qty : 0); },0);
+  var ship = sub===0 ? 0 : (sub>=500000 ? 0 : 30000);
+  document.getElementById("cartTotal").textContent = "Tiền hàng: " + fmt(sub) + " - Phí giao: " + fmt(ship) + " - Tổng: " + fmt(sub+ship);
+  document.getElementById("cartDrawer").classList.add("open"); document.getElementById("overlay").classList.add("on");
+}
+function changeQty(id,d){ var it=cart.find(function(i){ return i.id===id; }); if(!it) return; it.qty+=d; if(it.qty<=0) cart=cart.filter(function(i){ return i.id!==id; }); if(it.qty>99) it.qty=99; saveCart(); openCart(); }
+function removeItem(id){ cart=cart.filter(function(i){ return i.id!==id; }); saveCart(); openCart(); }
+async function checkout(){
+  var errBox = document.getElementById("cartErr"); var okBox = document.getElementById("cartOk");
+  errBox.style.display="none"; okBox.style.display="none";
+  var name = document.getElementById("coName").value.trim();
+  var phone = document.getElementById("coPhone").value.trim();
+  var addr = document.getElementById("coAddress").value.trim();
+  var note = document.getElementById("coNote").value.trim();
+  if(!name || !phone || !addr){ errBox.style.display="block"; errBox.textContent="Bao nhập đủ họ tên, số điện thoại và địa chỉ nhé."; return; }
+  if(!/^0\d{8,9}$/.test(phone.replace(/[\s.]/g,""))){ errBox.style.display="block"; errBox.textContent="Số điện thoại chưa đúng. Số Việt Nam bắt đầu bằng 0 và có 10 số."; return; }
+  if(!cart.length){ errBox.style.display="block"; errBox.textContent="Giỏ hàng đang trống."; return; }
+  try{
+    var items = cart.map(function(it){ return {product_id: it.id, quantity: it.qty}; });
+    var r = await sb.rpc("create_order", {p_customer_name:name, p_phone:phone, p_address:addr, p_note:note, p_items:items});
+    if(r.error) throw r.error;
+    var code = r.data;
+    cart = []; saveCart(); openCart();
+    okBox.style.display="block"; okBox.textContent="Đặt hàng thành công. Mã đơn của Bao là " + code + ". Vườn sẽ liên hệ xác nhận qua số " + phone + ".";
+  }catch(e){ errBox.style.display="block"; errBox.textContent="Đặt hàng chưa được: " + (e.message||e); }
+}
+function renderVideos(){
+  var box = document.getElementById("videoBlock");
+  if(!videos.length){ box.innerHTML=""; return; }
+  box.innerHTML = '<h2 class="grouptitle">Video</h2><div class="grid">' + videos.map(function(v){
+    var media = "";
+    if(v.video_url){
+      if(v.video_url.indexOf("youtube")>=0 || v.video_url.indexOf("youtu.be")>=0) media = '<a class="btn small" href="' + esc(v.video_url) + '" target="_blank" rel="noopener">Xem video</a>';
+      else if(v.video_url.indexOf("tiktok")>=0) media = '<a class="btn small" href="' + esc(v.video_url) + '" target="_blank" rel="noopener">Xem trên TikTok</a>';
+      else media = '<video controls src="' + esc(v.video_url) + '" style="width:100%"></video>';
+    } else media = '<p class="muted">Video này chưa có link, Bao dán link vào admin nhé.</p>';
+    return '<div class="videocard"><div class="thumb">' + (v.cover_image_url ? '<img src="' + esc(v.cover_image_url) + '" style="width:100%;height:100%;object-fit:cover">' : "▶") + '</div><div class="body"><b>' + esc(v.title) + '</b><p class="muted">' + esc(v.description||"") + ' - ' + esc(v.author_name||"") + (v.garden ? " - " + esc(v.garden) : "") + ' - ' + (v.duration_seconds||0) + ' giây</p>' + media + '</div></div>';
+  }).join("") + '</div>';
+}
+async function renderFeed(){
+  var box = document.getElementById("feedList");
+  var liked = {};
+  try{ var lr = await sb.from("feed_likes").select("post_id").eq("voter_key", voterKey()); (lr.data||[]).forEach(function(x){ liked[x.post_id]=true; }); }catch(e){}
+  var html = "";
+  for(var i=0;i<posts.length;i++){
+    var p = posts[i];
+    var cr = await sb.from("feed_comments").select("*").eq("post_id", p.id).eq("is_hidden", false).order("created_at");
+    var comments = cr.data||[];
+    html += '<div class="post"><h3>' + esc(p.author_name) + '</h3><p class="muted">' + esc(p.topic||"") + (p.garden ? " - " + esc(p.garden) : "") + ' - ' + new Date(p.created_at).toLocaleString("vi-VN") + '</p><p style="margin:8px 0">' + esc(p.content) + '</p>' + (p.image_url ? '<img src="' + esc(p.image_url) + '" style="border-radius:8px;margin-bottom:8px">' : "") + '<div class="row"><button class="btn ghost small" onclick="toggleLike(\'' + p.id + '\')">' + (liked[p.id] ? "Đã thích" : "Thích") + ' (' + (p.likes_count||0) + ')</button></div><div style="margin-top:10px">' + comments.map(function(c){ return '<p style="border-top:1px solid var(--line);padding:6px 0"><b>' + esc(c.author_name) + ':</b> ' + esc(c.content) + '</p>'; }).join("") + '</div><div class="row" style="margin-top:8px"><input id="cm-' + p.id + '" placeholder="Viết bình luận"><button class="btn small" onclick="addComment(\'' + p.id + '\')">Gửi</button></div></div>';
+  }
+  box.innerHTML = html || '<p class="muted">Chưa có bài đăng nào.</p>';
+}
+async function toggleLike(id){
+  try{
+    var r = await sb.rpc("toggle_feed_like", {p_post_id:id, p_voter_key:voterKey()});
+    if(r.error) throw r.error;
+    var rr = await sb.from("feed_posts").select("*").eq("is_hidden", false).order("created_at", {ascending:false});
+    posts = rr.data||[]; renderFeed();
+  }catch(e){ showErr("Thích bài chưa được: " + (e.message||e)); }
+}
+async function addComment(postId){
+  var inp = document.getElementById("cm-" + postId); if(!inp) return;
+  var name = (document.getElementById("postName").value||"").trim() || "Khách";
+  var text = inp.value.trim(); if(!text){ showErr("Bao viết nội dung bình luận nhé."); return; }
+  try{
+    var r = await sb.from("feed_comments").insert({post_id:postId, author_name:name, content:text});
+    if(r.error) throw r.error;
+    renderFeed();
+  }catch(e){ showErr("Gửi bình luận chưa được: " + (e.message||e)); }
+}
+async function createPost(){
+  var name = document.getElementById("postName").value.trim();
+  var text = document.getElementById("postContent").value.trim();
+  if(!name || !text){ showErr("Bao nhập tên và nội dung bài đăng nhé."); return; }
+  try{
+    var r = await sb.from("feed_posts").insert({author_name:name, content:text, topic:"Chia sẻ kinh nghiệm"});
+    if(r.error) throw r.error;
+    document.getElementById("postContent").value="";
+    var rr = await sb.from("feed_posts").select("*").eq("is_hidden", false).order("created_at", {ascending:false});
+    posts = rr.data||[]; renderFeed(); showOk("Đã đăng bài lên Bảng tin.");
+  }catch(e){ showErr("Đăng bài chưa được: " + (e.message||e)); }
+}
+function resetCfg(){ if(confirm("Xóa cấu hình Supabase trên máy này?")){ localStorage.removeItem(CFG_KEY); location.reload(); } }
+cfg = getCfg();
+if(!cfg){ document.getElementById("setup").style.display="block"; }
+else{
+  document.getElementById("app").style.display="block";
+  sb = window.supabase.createClient(cfg.url, cfg.key);
+  saveCart();
+  var page = (location.hash||"#home").replace("#",""); if(["home","feed","tech","shop"].indexOf(page)>=0) go(page);
+  loadAll();
+}
+</script>
+</body>
+</html>
